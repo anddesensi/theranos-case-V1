@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Investigation on the Theranos Case ← Forensic Architecture</title>
+    <meta name="og:type" content="website">
+    <meta name="og:title" content="Investigation on the Theranos Case">
+    <meta name="twitter:title" content="Investigation on the Theranos Case">
+    <meta name="og:description" content="A comprehensive forensic investigation examining the Theranos case through the lens of public safety, pharmaceutical regulation, and corporate accountability.">
+    <meta name="twitter:description" content="A comprehensive forensic investigation examining the Theranos case through the lens of public safety, pharmaceutical regulation, and corporate accountability.">
+    <style>
+        :root {
+            --col-white: #ffffff;
+            --col-dark: #000;
+            --col-red: #ff0000;
+            --col-text: #333;
+            --col-border: #ddd;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            line-height: 1.5;
+            color: var(--col-text);
+            background: #fff;
+            font-size: 16px;
+        }
+        
+        .sans {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        }
+        
+        .caps {
+            text-transform: uppercase;
+        }
+        
+        .hover-red:hover {
+            color: var(--col-red) !important;
+        }
+        
+        /* White Header */
+        #top-bar {
+            position: sticky;
+            top: 0;
+            background: var(--col-white);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--col-border);
+            z-index: 1000;
+        }
+        
+        #top-bar a {
+            color: var(--col-text);
+            text-decoration: none;
+            font-size: 0.875rem;
+        }
+        
+        /* Title */
+        #menu-title {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: var(--col-dark);
+            color: #fff;
+        }
+        
+        #menu-title h1 {
+            font-size: 2.5rem;
+            font-weight: 300;
+            line-height: 1.2;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Card */
+        .card {
+            max-width: 1400px;
+            margin: 2rem auto;
+            border: 1px solid var(--col-border);
+        }
+        
+        .card-block {
+            padding: 1.5rem;
+            border-right: 1px solid var(--col-border);
+            border-bottom: 1px solid var(--col-border);
+            position: relative;
+        }
+        
+        .card-block:last-child {
+            border-right: none;
+        }
+        
+        .card-block h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        .card-block .content {
+            font-size: 0.875rem;
+        }
+        
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        
+        .clearfix::after {
+            content: "";
+            display: table;
+            clear: both;
+        }
+        
+        /* Card Actions */
+        .card-action {
+            padding: 1.5rem;
+            text-align: center;
+            border-right: 1px solid var(--col-border);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .card-action:hover {
+            background: #f9f9f9;
+        }
+        
+        .card-action.highlight {
+            background: var(--col-red);
+        }
+        
+        .card-action.highlight a {
+            color: #fff;
+            font-weight: 600;
+        }
+        
+        /* Navigation */
+        .investigation-nav {
+            position: sticky;
+            top: 60px;
+            background: #fff;
+            border-bottom: 1px solid var(--col-border);
+            z-index: 999;
+            padding: 1rem 0;
+        }
+        
+        .menu-items {
+            display: flex;
+            justify-content: center;
+            list-style: none;
+            gap: 2rem;
+        }
+        
+        .menu-items li a {
+            color: var(--col-text);
+            text-decoration: none;
+            font-size: 0.875rem;
+            cursor: pointer;
+        }
+        
+        /* Content */
+        .content {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .block-wrapper {
+            margin-bottom: 3rem;
+        }
+        
+        .block-heading {
+            font-size: 1.75rem;
+            margin-bottom: 1.5rem;
+            font-weight: 400;
+        }
+        
+        .block-content {
+            font-size: 1rem;
+            line-height: 1.7;
+        }
+        
+        .block-content p {
+            margin-bottom: 1.25rem;
+        }
+        
+        .block-content ul, .block-content ol {
+            margin: 1.25rem 0 1.25rem 2rem;
+        }
+        
+        .block-content li {
+            margin-bottom: 0.75rem;
+        }
+        
+        .block-content strong {
+            font-weight: 600;
+        }
+        
+        .block-content a {
+            color: var(--col-red);
+            text-decoration: none;
+        }
+        
+        .block-content a:hover {
+            text-decoration: underline;
+        }
+        
+        /* Comma List */
+        .comma-list {
+            list-style: none;
+            display: inline;
+        }
+        
+        .comma-list li {
+            display: inline;
+        }
+        
+        .comma-list li:not(:last-child)::after {
+            content: ", ";
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            #menu-title h1 {
+                font-size: 1.75rem;
+            }
+            
+            .card-block {
+                width: 100% !important;
+                border-right: none;
+            }
+            
+            .card-action {
+                width: 100% !important;
+                border-right: none;
+            }
+            
+            .menu-items {
+                flex-wrap: wrap;
+                gap: 1rem;
+                font-size: 0.75rem;
+            }
+        }
+        
+        @media print {
+            #top-bar, .investigation-nav {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- White Top Bar -->
+    <div id="top-bar">
+        <div class="caps" style="font-size: 0.875rem; font-weight: 600;">Forensic Architecture</div>
+        <div>
+            <a href="https://forensic-architecture.org/donate" class="caps hover-red">Support Us</a>
+        </div>
+    </div>
+
+    <!-- Title -->
+    <div id="menu-title">
+        <h1 class="caps">Investigation on the Theranos Case</h1>
+    </div>
+
+    <!-- Investigation Card -->
+    <div class="card">
+        <div class="row clearfix">
+            <div class="card-block sans" style="width: 33.33%;">
+                <h3 class="caps">Case Type</h3>
+                <div class="content">Corporate Fraud / Public Safety</div>
+            </div>
+            <div class="card-block sans" style="width: 33.33%;">
+                <h3 class="caps">Location</h3>
+                <div class="content">Palo Alto, California, USA</div>
+            </div>
+            <div class="card-block sans" style="width: 33.33%;">
+                <h3 class="caps">Investigation Status</h3>
+                <div class="content">Ongoing Analysis</div>
+            </div>
+        </div>
+        <div class="row clearfix">
+            <div class="card-block sans" style="width: 50%;">
+                <h3 class="caps">Key Focus Areas</h3>
+                <div class="content">
+                    <ul class="comma-list">
+                        <li>Public Safety</li>
+                        <li>Pharmaceutical Regulation</li>
+                        <li>Corporate Accountability</li>
+                        <li>Legal Processes</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card-block sans" style="width: 50%;">
+                <h3 class="caps">Methodologies</h3>
+                <div class="content">
+                    <ul class="comma-list">
+                        <li>Timeline Analysis</li>
+                        <li>Document Review</li>
+                        <li>Interview Analysis</li>
+                        <li>Regulatory Framework Study</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="row clearfix">
+            <div class="card-action caps sans" style="width: 33.33%;">
+                <a href="#timeline" class="hover-red" style="text-decoration: none; color: inherit;">View Timeline</a>
+            </div>
+            <div class="card-action caps sans highlight" style="width: 33.33%;">
+                <a href="#materials" style="text-decoration: none;">Research Materials</a>
+            </div>
+            <div class="card-action caps sans" style="width: 33.33%;">
+                <a href="#analysis" class="hover-red" style="text-decoration: none; color: inherit;">Case Analysis</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="investigation-nav">
+        <ul class="menu-items caps">
+            <li><a href="#investigation" class="hover-red">Investigation</a></li>
+            <li><a href="#timeline" class="hover-red">Timeline</a></li>
+            <li><a href="#materials" class="hover-red">Materials</a></li>
+            <li><a href="#analysis" class="hover-red">Analysis</a></li>
+            <li><a href="#framework" class="hover-red">Legal Framework</a></li>
+        </ul>
+    </nav>
+
+    <!-- Content -->
+    <div class="content" id="investigation">
+        <div class="block-wrapper synopsis">
+            <p><strong>Investigation Overview:</strong> This investigation examines the Theranos case through the methodology and analytical framework of Forensic Architecture, focusing on the intersection of public safety, pharmaceutical regulation, and corporate accountability in the context of detention and legal processes.</p>
+        </div>
+
+        <div class="block-wrapper">
+            <h3 class="block-heading">Research Focus</h3>
+            <div class="block-content">
+                <p>This investigation applies forensic architectural methodology to examine the Theranos case, with particular attention to:</p>
+                
+                <ul>
+                    <li><strong>Timeline Analysis:</strong> Mapping the story, key interviews, and major events that shaped the case</li>
+                    <li><strong>Regulatory Framework:</strong> Understanding when and how regulatory oversight changed throughout the investigation</li>
+                    <li><strong>Public Safety Implications:</strong> Examining the impact on patients and the healthcare system</li>
+                    <li><strong>Legal Processes:</strong> Analyzing detention, trial proceedings, and sentencing in the context of pharmaceutical fraud</li>
+                </ul>
+
+                <p><strong>The investigation draws on the only documented case related to detention and legal processes that could be identified in the Forensic Architecture archive: <a href="https://forensic-architecture.org/investigation/pushbacks-across-the-evros-meric-river-the-case-of-parviz" target="_blank">Pushbacks Across the Evros-Meric River: The Case of Parviz</a>.</strong></p>
+            </div>
+        </div>
+
+        <div class="block-wrapper" id="timeline">
+            <h3 class="block-heading">Timeline: The Story, Interviews, Major Events</h3>
+            <div class="block-content">
+                <p>The investigation focuses on constructing a comprehensive timeline that includes:</p>
+                
+                <ul>
+                    <li><strong>The Story:</strong> The narrative arc of Theranos from founding to collapse</li>
+                    <li><strong>Key Interviews:</strong> Testimonies from whistleblowers, investors, patients, and regulatory officials</li>
+                    <li><strong>Major Events:</strong> Critical moments including partnerships, regulatory inspections, media exposés, and legal proceedings</li>
+                    <li><strong>The Switch:</strong> Identifying when everything changed - the moment public perception and regulatory response shifted</li>
+                </ul>
+
+                <p>This timeline methodology allows us to identify patterns, contradictions, and critical turning points in the case.</p>
+            </div>
+        </div>
+
+        <div class="block-wrapper" id="materials">
+            <h3 class="block-heading">Research Materials</h3>
+            <div class="block-content">
+                <p>This investigation draws on multiple primary and secondary sources:</p>
+
+                <p><strong>Primary Sources:</strong></p>
+                <ul>
+                    <li><a href="https://www.bbc.com/news/articles/c1jgp069wgo" target="_blank">BBC News Coverage</a></li>
+                    <li><a href="https://www.youtube.com/watch?v=X__fnfBcicQ" target="_blank">Interview with Elizabeth Holmes</a> (YouTube)</li>
+                    <li><a href="https://www.theguardian.com/news/2023/may/30/elizabeth-holmes-enters-prison-11-year-sentence" target="_blank">The Guardian: Elizabeth Holmes Enters Prison</a></li>
+                    <li><a href="https://www.integrityline.com/expertise/blog/elizabeth-holmes-theranos/" target="_blank">Integrity Line: Expert Analysis</a></li>
+                    <li><a href="https://www.wsi.com/news/collection/theranos-coverage-ea13b200" target="_blank">WSI News Collection: Theranos Coverage</a></li>
+                </ul>
+
+                <p><strong>Comprehensive Analysis:</strong></p>
+                <ul>
+                    <li><a href="https://www.integrityline.com/expertise/blog/elizabeth-holmes-theranos/" target="_blank">Detailed site explaining the full story</a> - Integrity Line comprehensive overview</li>
+                    <li><a href="https://www.integrityline.com/expertise/blog/what-is-whistleblowing/" target="_blank">Whistleblowing context and framework</a></li>
+                </ul>
+
+                <p><strong>Academic and Legal Analysis:</strong></p>
+                <ul>
+                    <li>Lackner, Karl J. and Plebani, Mario. "The Theranos saga and the consequences" <em>Clinical Chemistry and Laboratory Medicine (CCLM)</em>, vol. 56, no. 9, 2018, pp. 1395-1396. <a href="https://doi.org/10.1515/cclm-2018-0392" target="_blank">https://doi.org/10.1515/cclm-2018-0392</a></li>
+                </ul>
+
+                <p><strong>Additional Context:</strong></p>
+                <ul>
+                    <li><a href="https://www.meteoric.com/lessons-learned-for-the-timeline" target="_blank">The meteoric rise and dramatic fall of Theranos: lessons learned for the timeline</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="block-wrapper" id="analysis">
+            <h3 class="block-heading">Case Analysis Framework</h3>
+            <div class="block-content">
+                <p><strong>Astrazione del caso (Case Abstraction):</strong></p>
+                <p>Public safety and restrictions, in the pharmaceutical sector and more broadly</p>
+
+                <p><strong>Key Analytical Themes:</strong></p>
+                <ul>
+                    <li><strong>Matrice harmful not harmful, utilititarian universalitis:</strong> Examining the utilitarian framework - was the technology harmful or not harmful? How do we evaluate the universal principles at stake?</li>
+                    <li><strong>Public Safety vs. Innovation:</strong> The tension between encouraging medical innovation and protecting public health</li>
+                    <li><strong>Regulatory Oversight:</strong> The effectiveness and limitations of pharmaceutical and laboratory regulation</li>
+                    <li><strong>Corporate Accountability:</strong> Mechanisms for holding corporations and executives accountable for fraud and public safety violations</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="block-wrapper" id="framework">
+            <h3 class="block-heading">Legal and Regulatory Framework</h3>
+            <div class="block-content">
+                <p>The Theranos case reveals critical issues in the legal and regulatory framework governing medical technology:</p>
+
+                <p><strong>Regulatory Gaps:</strong></p>
+                <ul>
+                    <li>Laboratory-developed tests (LDTs) operated in a regulatory gray area</li>
+                    <li>Limited FDA oversight of certain diagnostic technologies</li>
+                    <li>Delayed response from CMS despite warning signs</li>
+                </ul>
+
+                <p><strong>Legal Processes and Detention:</strong></p>
+                <ul>
+                    <li>Criminal prosecution for wire fraud and conspiracy</li>
+                    <li>Sentencing considerations: 11-year sentence for Holmes, 13 years for Balwani</li>
+                    <li>The role of detention in cases of corporate fraud affecting public health</li>
+                    <li>Comparison with other cases of pharmaceutical and medical fraud</li>
+                </ul>
+
+                <p><strong>Whistleblowing and Protection:</strong></p>
+                <ul>
+                    <li>The critical role of whistleblowers (Tyler Shultz, Erika Cheung) in exposing the fraud</li>
+                    <li>Challenges faced by whistleblowers including legal threats and NDAs</li>
+                    <li>The need for stronger whistleblower protections in healthcare</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="block-wrapper">
+            <h3 class="block-heading">Methodology: Forensic Architecture Approach</h3>
+            <div class="block-content">
+                <p>This investigation applies Forensic Architecture's methodology to corporate fraud and public safety:</p>
+
+                <ul>
+                    <li><strong>Spatial and Temporal Mapping:</strong> Creating detailed timelines and spatial analysis of events</li>
+                    <li><strong>Document Analysis:</strong> Examining court documents, regulatory filings, and corporate communications</li>
+                    <li><strong>Pattern Recognition:</strong> Identifying systematic patterns of deception and regulatory failure</li>
+                    <li><strong>Comparative Analysis:</strong> Drawing on the only relevant FA case - <a href="https://forensic-architecture.org/investigation/pushbacks-across-the-evros-meric-river-the-case-of-parviz" target="_blank">Pushbacks Across the Evros-Meric River: The Case of Parviz</a> - to understand detention and legal processes</li>
+                    <li><strong>Multi-Source Verification:</strong> Cross-referencing multiple sources to establish facts</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="block-wrapper">
+            <h3 class="block-heading">Final Deliverable</h3>
+            <div class="block-content">
+                <p><strong>Investigation on the Theranos case with the style of Forensic Architecture</strong></p>
+                
+                <p>The final investigation will present:</p>
+                <ul>
+                    <li>A comprehensive timeline integrating the story, interviews, and major events</li>
+                    <li>Analysis of the regulatory framework and its evolution</li>
+                    <li>Examination of public safety implications and patient harm</li>
+                    <li>Study of legal processes, detention, and sentencing in the context of pharmaceutical fraud</li>
+                    <li>Comparative analysis with similar cases in the Forensic Architecture archive</li>
+                    <li>Recommendations for regulatory reform and corporate accountability</li>
+                </ul>
+
+                <p><strong>This investigation demonstrates how forensic architectural methodology can be applied to cases of corporate fraud, public safety violations, and regulatory failure in the pharmaceutical and medical technology sectors.</strong></p>
+            </div>
+        </div>
+
+        <div class="block-wrapper">
+            <h3 class="block-heading">Research Notes</h3>
+            <div class="block-content">
+                <p><em>Note: The Pushbacks Across the Evros-Meric River case (<a href="https://forensic-architecture.org/investigation/pushbacks-across-the-evros-meric-river-the-case-of-parviz" target="_blank">link</a>) is the only case related to detention and legal processes that could be identified in the Forensic Architecture archive. This case provides a methodological framework for examining detention, legal processes, and state accountability that can be adapted to the Theranos investigation.</em></p>
+
+                <p><em>The investigation focuses on applying FA's rigorous analytical approach to corporate fraud and public safety, examining how systems of accountability function (or fail) in the pharmaceutical sector.</em></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
